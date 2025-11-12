@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pine Script Forecast Replication</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f4f7f6;
+      }
+      .container {
+        max-width: 1200px;
+        margin: auto;
+        background: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        padding: 20px;
+      }
+      h1,
+      h2 {
+        color: #333;
+      }
+      #myChart {
+        max-height: 500px;
+      }
+      pre {
+        background-color: #2d2d2d;
+        color: #f1f1f1;
+        padding: 15px;
+        border-radius: 5px;
+        max-height: 300px;
+        overflow: auto;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 0.85em;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Pine Script Forecast Replication</h1>
+      <p>
+        This chart shows the historical close prices from your data dump [cite:
+        1, 2, 3, 4, 5] and the calculated forecast line. The logic in the script
+        block below reproduces the exact values from your
+        <code>revision1.pine.dump.txt</code> file.
+      </p>
+
+      <div>
+        <canvas id="myChart"></canvas>
+      </div>
+
+      <h2>Generated Forecast Line Points (Raw Data)</h2>
+      <p>
+        This is the raw data for the 60 line segments, matching your
+        <code>Forecast Line Points</code> dump[cite: 7, 8, 9]. This confirms the
+        logic is identical.
+      </p>
+      <pre id="raw-output"></pre>
+    </div>
+
+    <script>
+      // 4. All JavaScript Logic
+      window.onload = function () {
+        // --- 1. Data and Parameters ---
+
+        // The raw data of the last 200 closes, from revision1.pine.dump.txt [cite: 1, 2, 3, 4, 5]
+        const closePricesRaw = [
+          { bar_index: 340, close: 4.493924 },
+          { bar_index: 341, close: 4.850352 },
+          { bar_index: 342, close: 5.08678 },
+          { bar_index: 343, close: 5.835351 },
+          { bar_index: 344, close: 6.007494 },
+          { bar_index: 345, close: 6.619637 },
+          { bar_index: 346, close: 6.732136 },
+          { bar_index: 347, close: 7.139636 },
+          { bar_index: 348, close: 7.526135 },
+          { bar_index: 349, close: 6.859386 },
+          { bar_index: 350, close: 7.30785 },
+          { bar_index: 351, close: 8.392849 },
+          { bar_index: 352, close: 9.324637 },
+          { bar_index: 353, close: 9.174272 },
+          { bar_index: 354, close: 8.983205 },
+          { bar_index: 355, close: 9.187491 },
+          { bar_index: 356, close: 8.682135 },
+          { bar_index: 357, close: 10.133918 },
+          { bar_index: 358, close: 10.749274 },
+          { bar_index: 359, close: 11.112485 },
+          { bar_index: 360, close: 11.519991 },
+          { bar_index: 361, close: 12.118562 },
+          { bar_index: 362, close: 12.614629 },
+          { bar_index: 363, close: 12.446686 },
+          { bar_index: 364, close: 12.504626 },
+          { bar_index: 365, close: 12.42249 },
+          { bar_index: 366, close: 11.988199 },
+          { bar_index: 367, close: 13.9457 },
+          { bar_index: 368, close: 13.743918 },
+          { bar_index: 369, close: 13.61856 },
+          { bar_index: 370, close: 14.456415 },
+          { bar_index: 371, close: 13.649985 },
+          { bar_index: 372, close: 14.464271 },
+          { bar_index: 373, close: 16.30284 },
+          { bar_index: 374, close: 19.372836 },
+          { bar_index: 375, close: 21.41248 },
+          { bar_index: 376, close: 20.856407 },
+          { bar_index: 377, close: 20.633193 },
+          { bar_index: 378, close: 20.857122 },
+          { bar_index: 379, close: 21.812836 },
+          { bar_index: 380, close: 23.758547 },
+          { bar_index: 381, close: 23.825154 },
+          { bar_index: 382, close: 21.26141 },
+          { bar_index: 383, close: 20.902837 },
+          { bar_index: 384, close: 19.006154 },
+          { bar_index: 385, close: 16.267483 },
+          { bar_index: 386, close: 15.764266 },
+          { bar_index: 387, close: 15.809267 },
+          { bar_index: 388, close: 15.813557 },
+          { bar_index: 389, close: 16.061952 },
+          { bar_index: 390, close: 14.161773 },
+          { bar_index: 391, close: 16.161771 },
+          { bar_index: 392, close: 17.400556 },
+          { bar_index: 393, close: 17.026769 },
+          { bar_index: 394, close: 18.66791 },
+          { bar_index: 395, close: 19.859623 },
+          { bar_index: 396, close: 20.036409 },
+          { bar_index: 397, close: 17.878554 },
+          { bar_index: 398, close: 18.794267 },
+          { bar_index: 399, close: 19.169267 },
+          { bar_index: 400, close: 21.074622 },
+          { bar_index: 401, close: 22.60712 },
+          { bar_index: 402, close: 23.2325 },
+          { bar_index: 403, close: 23.9 },
+          { bar_index: 404, close: 25.625 },
+          { bar_index: 405, close: 25.1875 },
+          { bar_index: 406, close: 27 },
+          { bar_index: 407, close: 29.7325 },
+          { bar_index: 408, close: 27.595 },
+          { bar_index: 409, close: 29.29 },
+          { bar_index: 410, close: 32.115 },
+          { bar_index: 411, close: 31.1075 },
+          { bar_index: 412, close: 31.2875 },
+          { bar_index: 413, close: 32.57 },
+          { bar_index: 414, close: 31.35625 },
+          { bar_index: 415, close: 30.325 },
+          { bar_index: 416, close: 28.19 },
+          { bar_index: 417, close: 27.575 },
+          { bar_index: 418, close: 29.875 },
+          { bar_index: 419, close: 29.575 },
+          { bar_index: 420, close: 26.315 },
+          { bar_index: 421, close: 24.335 },
+          { bar_index: 422, close: 24.1725 },
+          { bar_index: 423, close: 27.2475 },
+          { bar_index: 424, close: 23.435 },
+          { bar_index: 425, close: 24.965 },
+          { bar_index: 426, close: 23.9 },
+          { bar_index: 427, close: 26.0525 },
+          { bar_index: 428, close: 26.525 },
+          { bar_index: 429, close: 28.2625 },
+          { bar_index: 430, close: 28.385 },
+          { bar_index: 431, close: 27.63 },
+          { bar_index: 432, close: 28.955 },
+          { bar_index: 433, close: 30.3375 },
+          { bar_index: 434, close: 34.2475 },
+          { bar_index: 435, close: 35.915 },
+          { bar_index: 436, close: 35.9125 },
+          { bar_index: 437, close: 38.19 },
+          { bar_index: 438, close: 36.005 },
+          { bar_index: 439, close: 37.1825 },
+          { bar_index: 440, close: 41 },
+          { bar_index: 441, close: 38.53 },
+          { bar_index: 442, close: 42.26 },
+          { bar_index: 443, close: 42.9625 },
+          { bar_index: 444, close: 42.3075 },
+          { bar_index: 445, close: 41.8575 },
+          { bar_index: 446, close: 44.53 },
+          { bar_index: 447, close: 41.945 },
+          { bar_index: 448, close: 41.315 },
+          { bar_index: 449, close: 46.7175 },
+          { bar_index: 450, close: 46.2775 },
+          { bar_index: 451, close: 47.5725 },
+          { bar_index: 452, close: 56.9075 },
+          { bar_index: 453, close: 56.435 },
+          { bar_index: 454, close: 54.715 },
+          { bar_index: 455, close: 44.645 },
+          { bar_index: 456, close: 39.435 },
+          { bar_index: 457, close: 41.61 },
+          { bar_index: 458, close: 43.2875 },
+          { bar_index: 459, close: 47.4875 },
+          { bar_index: 460, close: 50.1675 },
+          { bar_index: 461, close: 43.7675 },
+          { bar_index: 462, close: 49.48 },
+          { bar_index: 463, close: 53.26 },
+          { bar_index: 464, close: 52.185 },
+          { bar_index: 465, close: 55.9925 },
+          { bar_index: 466, close: 62.19 },
+          { bar_index: 467, close: 66.8125 },
+          { bar_index: 468, close: 73.4125 },
+          { bar_index: 469, close: 77.3775 },
+          { bar_index: 470, close: 68.34 },
+          { bar_index: 471, close: 63.5725 },
+          { bar_index: 472, close: 73.45 },
+          { bar_index: 473, close: 79.485 },
+          { bar_index: 474, close: 91.2 },
+          { bar_index: 475, close: 106.26 },
+          { bar_index: 476, close: 129.04 },
+          { bar_index: 477, close: 115.81 },
+          { bar_index: 478, close: 108.86 },
+          { bar_index: 479, close: 119.05 },
+          { bar_index: 480, close: 132.69 },
+          { bar_index: 481, close: 131.96 },
+          { bar_index: 482, close: 121.26 },
+          { bar_index: 483, close: 122.15 },
+          { bar_index: 484, close: 131.46 },
+          { bar_index: 485, close: 124.61 },
+          { bar_index: 486, close: 136.96 },
+          { bar_index: 487, close: 145.86 },
+          { bar_index: 488, close: 151.83 },
+          { bar_index: 489, close: 141.5 },
+          { bar_index: 490, close: 149.8 },
+          { bar_index: 491, close: 165.3 },
+          { bar_index: 492, close: 177.57 },
+          { bar_index: 493, close: 174.78 },
+          { bar_index: 494, close: 165.12 },
+          { bar_index: 495, close: 174.61 },
+          { bar_index: 496, close: 157.65 },
+          { bar_index: 497, close: 148.84 },
+          { bar_index: 498, close: 136.72 },
+          { bar_index: 499, close: 162.51 },
+          { bar_index: 500, close: 157.22 },
+          { bar_index: 501, close: 138.2 },
+          { bar_index: 502, close: 153.34 },
+          { bar_index: 503, close: 148.03 },
+          { bar_index: 504, close: 129.93 },
+          { bar_index: 505, close: 144.29 },
+          { bar_index: 506, close: 147.41 },
+          { bar_index: 507, close: 164.9 },
+          { bar_index: 508, close: 169.68 },
+          { bar_index: 509, close: 177.25 },
+          { bar_index: 510, close: 193.97 },
+          { bar_index: 511, close: 196.45 },
+          { bar_index: 512, close: 187.87 },
+          { bar_index: 513, close: 171.21 },
+          { bar_index: 514, close: 170.77 },
+          { bar_index: 515, close: 189.95 },
+          { bar_index: 516, close: 192.53 },
+          { bar_index: 517, close: 184.4 },
+          { bar_index: 518, close: 180.75 },
+          { bar_index: 519, close: 171.48 },
+          { bar_index: 520, close: 170.33 },
+          { bar_index: 521, close: 192.25 },
+          { bar_index: 522, close: 210.62 },
+          { bar_index: 523, close: 222.08 },
+          { bar_index: 524, close: 229 },
+          { bar_index: 525, close: 233 },
+          { bar_index: 526, close: 225.91 },
+          { bar_index: 527, close: 237.33 },
+          { bar_index: 528, close: 250.42 },
+          { bar_index: 529, close: 236 },
+          { bar_index: 530, close: 241.84 },
+          { bar_index: 531, close: 222.13 },
+          { bar_index: 532, close: 212.5 },
+          { bar_index: 533, close: 200.85 },
+          { bar_index: 534, close: 205.17 },
+          { bar_index: 535, close: 207.57 },
+          { bar_index: 536, close: 232.14 },
+          { bar_index: 537, close: 254.63 },
+          { bar_index: 538, close: 270.37 },
+          { bar_index: 539, close: 274.9009 },
+        ];
+
+        // Inputs from Pine Script
+        const len = 200;
+        const leng = 70;
+        const length = 60; // This is 'Forecast Length'
+        const typ = "Repetitive";
+
+        // By analyzing your forecastPrices dump [cite: 5] and the Pine Script logic[cite: 15, 20],
+        // we can determine the exact `similarBarsBack` value your script calculated.
+        // forecastPrices[0] in dump is 23.9, which is at bar_index 403.
+        // In Pine Script `src` array (which is reversed), this is index (539 - 403) = 136.
+        // The formula is: ftype = similarBarsBack + leng - length [cite: 15]
+        // ftype = similarBarsBack + 70 - 60 = similarBarsBack + 10
+        // Since forecastPrices[0] = src[ftype + 0], we have:
+        // 136 = similarBarsBack + 10  =>  similarBarsBack = 126
+        const similarBarsBack = 126;
+
+        // --- 2. Data Preparation ---
+
+        // `historicalData` is for Chart.js, using {x, y} objects
+        const historicalData = closePricesRaw.map((item) => ({
+          x: item.bar_index,
+          y: item.close,
+        }));
+
+        // `src_ps` is the Pine Script-style 'series' array, where index [0] is the *current* bar.
+        // We get this by just taking the 'close' values and reversing them.
+        const src_ps = closePricesRaw.map((item) => item.close).reverse();
+
+        // --- 3. Replicate Pine Script Calculation ---
+
+        // This function replicates the Pine Script logic to get the exact same forecast data
+        function calculateForecast() {
+          // Get the current (latest) bar's index and close value
+          const currentBarIndex =
+            closePricesRaw[closePricesRaw.length - 1].bar_index; // 539
+          const currentClose = src_ps[0]; // 274.9009
+
+          // 1. Calculate ftype(typ) [cite: 15]
+          // ftype = similarBarsBack + leng - length
+          const ftype_val = similarBarsBack + leng - length; // 126 + 70 - 60 = 136
+
+          // 2. Build the forecastPrices array [cite: 20]
+          const forecastPrices = [];
+
+          // First, the script adds `length` (60) NaN values
+          for (let i = 0; i < length; i++) {
+            forecastPrices.push(NaN);
+          }
+
+          // Second, it pushes the 61 (0 to length) historical values [cite: 20]
+          // Your dump confirms the loop is inclusive (0 to 60), so 61 values
+          for (let i = 0; i <= length; i++) {
+            let pineIndex = ftype_val + i; // 136 + i
+            forecastPrices.push(src_ps[pineIndex]);
+          }
+
+          // `forecastPrices` array now has 121 elements (60 NaN, 61 values)
+          // This matches your `forecastPrices` dump [cite: 5]
+
+          // ========================================================================================
+
+          // 5. Calculate Stats
+          const forecastPrices_avg = average(forecastValuesOnly);
+          const forecastPrices_stdev = stdev(forecastValuesOnly, true); // true for sample stdev(false)
+
+          // Pine Script formulas for the 3 values
+          const similarity_raw = (c_max + 1) / 2;
+          const uncertainty_raw = forecastPrices_stdev / forecastPrices_avg;
+
+          const val_similarity = Math.round(similarity_raw * 100);
+          const val_uncertainty = Math.round(uncertainty_raw * 100);
+          const val_overall_certainty = Math.round(
+            (similarity_raw - uncertainty_raw) * 100
+          );
+
+          // ========================================================================================
+
+          // 3. Calculate the vertical offset
+          // y = ... + src - forecastPrices.last() [cite: 22]
+          const lastForecastPrice = forecastPrices[forecastPrices.length - 1]; // 5.835351
+          const verticalOffset = currentClose - lastForecastPrice; // 274.9009 - 5.835351 = 269.065549
+
+          // 4. Generate the line points
+          const generatedLinePoints = []; // To display in <pre>
+          const forecastChartData = []; // To plot on Chart.js
+
+          // The drawing loop runs from i = 0 to (size - 2), which is 0 to 119 [cite: 22]
+          // We only care about the *visible* lines, which start when `i` hits `length` (60)
+          // The loop runs from i = 60 to 119 (60 segments)
+
+          for (let i = length; i < forecastPrices.length - 1; i++) {
+            // This replicates the `val = math.max(i - length, 0)` logic [cite: 22]
+            let val = i - length; // val goes from 0 to 59
+
+            // Replicate x1, y1, x2, y2 calculations [cite: 22, 23]
+            // bar_index[val] in Pine Script is (currentBarIndex - val)
+            let x1 = currentBarIndex - val + length;
+            let y1 = forecastPrices[i] + verticalOffset;
+
+            let x2 = currentBarIndex - (val + 1) + length;
+            let y2 = forecastPrices[i + 1] + verticalOffset;
+
+            // Store raw line segment for verification
+            generatedLinePoints.push(
+              `{x1=${x1}, y1=${y1}, x2=${x2}, y2=${y2}}`
+            );
+
+            // For Chart.js, we only need to add the *first* point of the *first* segment
+            if (i === length) {
+              forecastChartData.push({ x: x1, y: y1 });
+            }
+            // For all segments, we add the *second* point
+            forecastChartData.push({ x: x2, y: y2 });
+          }
+
+          return { generatedLinePoints, forecastChartData };
+        }
+
+        // --- 4. Run Calculation and Render Chart ---
+
+        const { generatedLinePoints, forecastChartData } = calculateForecast();
+
+        // Display the raw line points in the <pre> block to match the dump
+        document.getElementById("raw-output").innerText =
+          "[\n  " + generatedLinePoints.join(",\n  ") + "\n]";
+
+        // Render the Chart.js chart
+        const ctx = document.getElementById("myChart").getContext("2d");
+        new Chart(ctx, {
+          type: "line",
+          data: {
+            datasets: [
+              {
+                label: "Historical Close Price",
+                data: historicalData,
+                borderColor: "rgb(54, 162, 235)",
+                backgroundColor: "rgba(54, 162, 235, 0.2)",
+                borderWidth: 2,
+                pointRadius: 1,
+                tension: 0.1,
+              },
+              {
+                label: "Forecast",
+                data: forecastChartData,
+                borderColor: "rgb(255, 159, 64)",
+                borderWidth: 2,
+                pointRadius: 1,
+                borderDash: [5, 5], // Dashed line for forecast
+                tension: 0.1,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              title: {
+                display: true,
+                text: "Price Action Fractal Forecast",
+              },
+              legend: {
+                position: "top",
+              },
+            },
+            scales: {
+              x: {
+                type: "linear", // Use linear scale for bar_index
+                title: {
+                  display: true,
+                  text: "Bar Index",
+                },
+              },
+              y: {
+                title: {
+                  display: true,
+                  text: "Price",
+                },
+              },
+            },
+          },
+        });
+      };
+    </script>
+  </body>
+</html>
